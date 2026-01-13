@@ -1,13 +1,10 @@
 #include <Novice.h>
 #include <cmath>
-#include <cstring> // memcpy
-#include <cstdlib> // std::fabs
+#include <cstring> 
+#include <cstdlib>
 
 const char kWindowTitle[] = "LE2B_23_マキノハルト_タイトル";
 
-// ---------------------
-// 構造体定義
-// ---------------------
 struct Vector3 {
     float x, y, z;
 };
@@ -16,19 +13,13 @@ struct Matrix4x4 {
     float m[4][4];
 };
 
-// ---------------------
-// 数学定数
-// ---------------------
 constexpr float kPi = 3.14159265358979323846f;
 
-// ---------------------
-// ユーティリティ
-// ---------------------
+
 float Dot(const Vector3& a, const Vector3& b) {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
-// 左手座標系でも “式” はこれでOK（向きの解釈が左手になるだけ）
 Vector3 Cross(const Vector3& a, const Vector3& b) {
     return {
         a.y * b.z - a.z * b.y,
@@ -43,9 +34,6 @@ float Clamp(float v, float minV, float maxV) {
     return v;
 }
 
-// ---------------------
-// 正規化
-// ---------------------
 Vector3 Normalize(const Vector3& v) {
     float len = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
     if (len <= 1e-6f) {
@@ -55,9 +43,7 @@ Vector3 Normalize(const Vector3& v) {
     return { v.x * invLen, v.y * invLen, v.z * invLen };
 }
 
-// ---------------------
-// 単位行列
-// ---------------------
+
 Matrix4x4 MakeIdentity4x4() {
     Matrix4x4 result{};
     result.m[0][0] = 1.0f;
@@ -67,9 +53,7 @@ Matrix4x4 MakeIdentity4x4() {
     return result;
 }
 
-// ---------------------
-// 任意軸回転行列（Axis-Angle）
-// ---------------------
+
 Matrix4x4 MakeRotateAxisAngle(const Vector3& axis, float angle) {
     Vector3 n = Normalize(axis);
     float x = n.x;
@@ -105,10 +89,6 @@ Matrix4x4 MakeRotateAxisAngle(const Vector3& axis, float angle) {
     return result;
 }
 
-// ---------------------
-// 行列で “方向ベクトル” を回す（平行移動なし）
-// ★資料側に多い「行ベクトル * 行列」版
-// ---------------------
 Vector3 TransformNormal(const Vector3& v, const Matrix4x4& m) {
     return {
         v.x * m.m[0][0] + v.y * m.m[1][0] + v.z * m.m[2][0],
@@ -117,9 +97,6 @@ Vector3 TransformNormal(const Vector3& v, const Matrix4x4& m) {
     };
 }
 
-// ---------------------
-// from方向をto方向へ向ける回転行列
-// ---------------------
 Matrix4x4 DirectionToDirection(const Vector3& from, const Vector3& to) {
     const float kEps = 1e-6f;
 
@@ -132,30 +109,24 @@ Matrix4x4 DirectionToDirection(const Vector3& from, const Vector3& to) {
     }
 
     float d = Clamp(Dot(f, t), -1.0f, 1.0f);
-
-    // ほぼ同じ方向 → 回転なし
     if (d > 1.0f - 1e-5f) {
         return MakeIdentity4x4();
     }
 
-    // ほぼ正反対 → 180度回転（軸が無限にあるので、資料に寄せるため軸選択を固定）
     if (d < -1.0f + 1e-5f) {
-        // ★基本はZ軸を使って直交軸を作る（fromがZに近いときだけYに逃がす）
+      
         Vector3 any = (std::fabs(f.z) < 0.9f) ? Vector3{ 0.0f, 0.0f, 1.0f }
         : Vector3{ 0.0f, 1.0f, 0.0f };
         Vector3 axis = Cross(f, any);
         return MakeRotateAxisAngle(axis, kPi);
     }
 
-    // 通常：軸 = 外積、角度 = acos(内積)
     Vector3 axis = Cross(f, t);
     float angle = std::acos(d);
     return MakeRotateAxisAngle(axis, angle);
 }
 
-// ---------------------
-// 行列を表示する
-// ---------------------
+
 void MatrixScreenPrintf(int x, int y, const Matrix4x4& m, const char* label) {
     Novice::ScreenPrintf(x, y, "%s", label);
     y += 20;
@@ -187,9 +158,6 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
         memcpy(preKeys, keys, 256);
         Novice::GetHitKeyStateAll(keys);
 
-        // -------------------------
-        // 課題の確認用テスト（スライドの完成イメージに近い形）
-        // -------------------------
         Vector3 from0 = Normalize(Vector3{ 1.0f, 0.7f, 0.5f });
         Vector3 to0 = Vector3{ -from0.x, -from0.y, -from0.z };
 
@@ -208,9 +176,6 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
         MatrixScreenPrintf(0, kRowHeight * 5, rotateMatrix1, "rotateMatrix1");
         MatrixScreenPrintf(0, kRowHeight * 10, rotateMatrix2, "rotateMatrix2");
 
-        // -------------------------
-        // “ちゃんと向いてるか” の数値確認（fromを回した結果を表示）
-        // -------------------------
         Vector3 check0 = TransformNormal(from0, rotateMatrix1);
         Vector3 check1 = TransformNormal(from1, rotateMatrix2);
 
